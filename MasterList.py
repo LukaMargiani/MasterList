@@ -375,38 +375,49 @@ def on_closing():
     return False
 
 
-# The logo, on a 64-unit grid: a green zigzag "3" (an M on its side) with an L whose stem runs through it.
-# The title bar draws the same points as SVG (masterlist.html, header .logo).
-LOGO_M3 = [(13, 27), (31, 25), (25, 38), (42, 37), (36, 50)]
-LOGO_L = [(29, 12), (25, 52), (45, 53)]
+# The logo, traced from Luka's sketch on a 64-unit grid: a purple L, and over it a green zigzag "3"
+# (an M on its side) with a thin dark gap where it crosses the L. The title bar draws the same points as SVG.
+LOGO_L = [(32.5, 13), (29, 53), (46, 54)]
+LOGO_M3 = [(17, 28.5), (32.6, 27.2), (28.6, 38.6), (43, 37.6), (37, 48.2)]
+
+
+def _stroke_outline(pts, w):
+    """A stroked polyline as one polygon, with mitred joins and square caps (crisp, like the SVG)."""
+    import math
+    h = w / 2
+    d = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
+    d = [(x / math.hypot(x, y), y / math.hypot(x, y)) for x, y in d]
+    n = [(-y, x) for x, y in d]
+    left, right = [], []
+    for i, p in enumerate(pts):
+        if i in (0, len(pts) - 1):
+            e = d[0] if i == 0 else d[-1]
+            sgn = -1 if i == 0 else 1
+            q, m, s = (p[0] + sgn * e[0] * h, p[1] + sgn * e[1] * h), (n[0] if i == 0 else n[-1]), h
+        else:
+            a, b = n[i - 1], n[i]
+            m = (a[0] + b[0], a[1] + b[1])
+            ln = math.hypot(*m)
+            m = (m[0] / ln, m[1] / ln)
+            q, s = p, h / (m[0] * a[0] + m[1] * a[1])
+        left.append((q[0] + m[0] * s, q[1] + m[1] * s))
+        right.append((q[0] - m[0] * s, q[1] - m[1] * s))
+    return left + right[::-1]
 
 
 def tray_image(size=64):
-    from PIL import Image, ImageDraw, ImageFilter
-    k = size / 64
+    from PIL import Image, ImageDraw
+    ss = 8  # drawn 8x larger, then scaled down, for smooth edges
+    k = size * ss / 64
     P = lambda pts: [(x * k, y * k) for x, y in pts]
-    img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(img).rounded_rectangle(P([(2, 2), (62, 62)]), 13 * k, fill=(20, 21, 38), outline=(52, 60, 84), width=max(1, round(2 * k)))
-
-    def stroke(pts, w):  # mask of a polyline with round joins and caps
-        m = Image.new('L', img.size, 0)
-        md, p, r = ImageDraw.Draw(m), P(pts), w * k / 2
-        md.line(p, fill=255, width=max(2, round(w * k)), joint='curve')
-        for x, y in (p[0], p[-1]):
-            md.ellipse((x - r, y - r, x + r, y + r), fill=255)
-        return m
-    el, m3 = stroke(LOGO_L, 5.5), stroke(LOGO_M3, 6.5)
-    grad = Image.new('RGBA', img.size)  # the L: purple at the top, blending to teal green at the foot
-    gd, a, b = ImageDraw.Draw(grad), (167, 139, 250), (64, 200, 178)
-    for y in range(size):
-        t = min(1, max(0, (y / size - .18) / .66))
-        gd.line([(0, y), (size, y)], fill=tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,))
-    glow = Image.new('RGBA', img.size, (63, 227, 106, 0))
-    glow.putalpha(m3.filter(ImageFilter.GaussianBlur(3 * k)).point(lambda v: v * .45))
-    img.alpha_composite(glow)
-    img.paste(grad, (0, 0), el)
-    img.paste(Image.new('RGBA', img.size, (63, 227, 106, 255)), (0, 0), m3)
-    return img
+    img = Image.new('RGBA', (size * ss,) * 2, (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    tile = (20, 21, 38)
+    d.rounded_rectangle(P([(2, 2), (62, 62)]), 13 * k, fill=tile, outline=(52, 60, 84), width=round(2 * k))
+    d.polygon(P(_stroke_outline(LOGO_L, 4.8)), fill=(167, 139, 250))
+    d.polygon(P(_stroke_outline(LOGO_M3, 7.5)), fill=tile)
+    d.polygon(P(_stroke_outline(LOGO_M3, 4.8)), fill=(63, 227, 106))
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def start_tray():
