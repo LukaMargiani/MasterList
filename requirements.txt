@@ -1,0 +1,6 @@
+pywebview
+numpy
+scipy
+soundfile
+pystray
+pillow
