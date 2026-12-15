@@ -1,0 +1,14 @@
+# Only the app's own source goes into the repo. Everything else in this folder
+# (your saved lists, built exe, notes, previews) stays local.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/requirements.txt
+!/build.bat
+!/MasterList.py
+!/masterlist.html
+!/MasterList.ico
+!/assets/
+!/docs/
+__pycache__/
