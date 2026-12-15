@@ -375,23 +375,37 @@ def on_closing():
     return False
 
 
+# The logo, on a 64-unit grid: a green zigzag "3" (an M on its side) with an L whose stem runs through it.
+# The title bar draws the same points as SVG (masterlist.html, header .logo).
+LOGO_M3 = [(13, 27), (31, 25), (25, 38), (42, 37), (36, 50)]
+LOGO_L = [(29, 12), (25, 52), (45, 53)]
+
+
 def tray_image(size=64):
-    """The logo: an M turned on its side so it reads as a 3, with an L inside, in purple (same drawing as the title bar SVG)."""
     from PIL import Image, ImageDraw, ImageFilter
     k = size / 64
     P = lambda pts: [(x * k, y * k) for x, y in pts]
     img = Image.new('RGBA', (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle(P([(2, 2), (62, 62)]), 13 * k, fill=(20, 21, 38), outline=(58, 52, 102), width=max(1, round(2 * k)))
-    m3, el = P([(16, 14), (48, 14), (31, 32), (48, 50), (16, 50)]), P([(21, 23), (21, 41), (30, 41)])
-    glow = Image.new('RGBA', img.size, (0, 0, 0, 0))
-    ImageDraw.Draw(glow).line(m3, fill=(157, 140, 255, 120), width=round(11 * k), joint='curve')
-    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(3 * k)))
-    for pts, col, w in ((m3, (157, 140, 255), 7), (el, (214, 206, 255), 5)):
-        d.line(pts, fill=col, width=max(2, round(w * k)), joint='curve')
-        r = w * k / 2  # round caps
-        for x, y in (pts[0], pts[-1]):
-            d.ellipse((x - r, y - r, x + r, y + r), fill=col)
+    ImageDraw.Draw(img).rounded_rectangle(P([(2, 2), (62, 62)]), 13 * k, fill=(20, 21, 38), outline=(52, 60, 84), width=max(1, round(2 * k)))
+
+    def stroke(pts, w):  # mask of a polyline with round joins and caps
+        m = Image.new('L', img.size, 0)
+        md, p, r = ImageDraw.Draw(m), P(pts), w * k / 2
+        md.line(p, fill=255, width=max(2, round(w * k)), joint='curve')
+        for x, y in (p[0], p[-1]):
+            md.ellipse((x - r, y - r, x + r, y + r), fill=255)
+        return m
+    el, m3 = stroke(LOGO_L, 5.5), stroke(LOGO_M3, 6.5)
+    grad = Image.new('RGBA', img.size)  # the L: purple at the top, blending to teal green at the foot
+    gd, a, b = ImageDraw.Draw(grad), (167, 139, 250), (64, 200, 178)
+    for y in range(size):
+        t = min(1, max(0, (y / size - .18) / .66))
+        gd.line([(0, y), (size, y)], fill=tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,))
+    glow = Image.new('RGBA', img.size, (63, 227, 106, 0))
+    glow.putalpha(m3.filter(ImageFilter.GaussianBlur(3 * k)).point(lambda v: v * .45))
+    img.alpha_composite(glow)
+    img.paste(grad, (0, 0), el)
+    img.paste(Image.new('RGBA', img.size, (63, 227, 106, 255)), (0, 0), m3)
     return img
 
 

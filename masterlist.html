@@ -303,7 +303,7 @@
   .sortbar { display:flex; gap:16px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--dim); margin:-4px 0 10px; }
   .sortbar label { display:flex; gap:6px; align-items:center; }
   .sortbar select { padding:3px 6px; }
-  header h1 .logo { width:26px; height:26px; flex:none; filter:drop-shadow(0 0 5px rgba(157,140,255,.35)); }
+  header h1 .logo { width:26px; height:26px; flex:none; filter:drop-shadow(0 0 4px rgba(63,227,106,.3)); }
   /* right-click menu */
   #ctx { position:fixed; z-index:20; min-width:210px; padding:5px; background:rgba(28,29,48,.97); backdrop-filter:blur(14px); border:1px solid var(--hair2); border-radius:var(--r);
     box-shadow:0 14px 36px -8px rgba(0,0,0,.85); animation:drop .12s var(--ease); }
@@ -326,7 +326,7 @@
 </head>
 <body>
 <header>
-  <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#141526" stroke="#3a3466" stroke-width="2"/><polyline points="16,14 48,14 31,32 48,50 16,50" fill="none" stroke="#9d8cff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><polyline points="21,23 21,41 30,41" fill="none" stroke="#d6ceff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>Master<span>List</span></h1>
+  <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse"><stop offset=".18" stop-color="#a78bfa"/><stop offset=".84" stop-color="#40c8b2"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="13" fill="#141526" stroke="#343c54" stroke-width="2"/><polyline points="29,12 25,52 45,53" fill="none" stroke="url(#lg)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="13,27 31,25 25,38 42,37 36,50" fill="none" stroke="#3fe36a" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"/></svg>Master<span>List</span></h1>
   <div id="status"></div>
   <button data-act="export">Export backup</button>
   <button data-act="import">Import backup</button>
