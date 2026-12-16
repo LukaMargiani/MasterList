@@ -84,7 +84,7 @@ Requirements: Windows 10 or 11 with the Microsoft Edge WebView2 runtime, which W
 
 1. Click **+ Watch a folder** and pick the folder you bounce into, such as your Desktop. Add more folders if you
    export to several places, such as an external SSD.
-2. Optionally, click the **Library** pill and pick a library folder. MasterList keeps a copy of every bounce there.
+2. Optionally, click **+ Library folder** and pick a library folder. MasterList keeps a copy of every bounce there.
 3. Type a list name on the left (for example *Aurora EP*) and press Enter.
 4. Add your tracks by name, as they appear in your bounce file names. Files that are already in your folders are
    matched straight away.
@@ -167,6 +167,10 @@ them. When a bounce is found in several places, MasterList shows the original lo
 - **The library:** when set, each new bounce is copied to `Library\<List>\<Track>\<Track> - <master|premaster>
   <date>.wav`. The copy keeps the original's modified date, and existing files are never overwritten. The library is
   scanned too, so files you put there yourself are matched as well.
+- **Several libraries:** add as many library folders as you like. All of them are scanned; new copies go to the
+  starred one (★). Click ☆ on another library to send copies there instead.
+- **Folder dropdown:** with more than three folders, the folder pills fold into one **Folders** button. Click it to
+  show or hide them; clicking anywhere else closes it.
 
 ---
 

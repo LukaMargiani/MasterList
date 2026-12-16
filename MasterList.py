@@ -22,7 +22,7 @@ def same_or_inside(path, parent):
         return False
 
 
-def walk(folder, lib, rel, depth, out):
+def walk(folder, libs, rel, depth, out):
     try:
         entries = list(os.scandir(folder))
     except OSError:
@@ -34,8 +34,8 @@ def walk(folder, lib, rel, depth, out):
             if e.is_file() and AUDIO.search(e.name):
                 st = e.stat()
                 out.append({'name': e.name, 'path': rel, 'full': e.path, 'mod': int(st.st_mtime * 1000), 'size': st.st_size})
-            elif e.is_dir() and depth < MAX_DEPTH and not SKIP_DIR.match(e.name) and not same_or_inside(e.path, lib):
-                walk(e.path, lib, rel + '/' + e.name, depth + 1, out)
+            elif e.is_dir() and depth < MAX_DEPTH and not SKIP_DIR.match(e.name) and not any(same_or_inside(e.path, l) for l in libs):
+                walk(e.path, libs, rel + '/' + e.name, depth + 1, out)
         except OSError:
             pass
 
@@ -46,22 +46,24 @@ def safe(s):
 
 
 def scan(body):
-    lib = body.get('lib')
+    libs = [l for l in body.get('libs', []) if l]
     results = []
     for d in body.get('dirs', []):
         r = {'dir': d, 'ok': True, 'files': []}
-        if same_or_inside(d, lib):
+        if any(same_or_inside(d, l) for l in libs):
             r['skipped'] = True  # library copies are not new versions
         else:
             try:
-                walk(d, lib, os.path.basename(os.path.normpath(d)) or d, 0, r['files'])
+                walk(d, libs, os.path.basename(os.path.normpath(d)) or d, 0, r['files'])
             except OSError as e:
                 r.update(ok=False, error=e.strerror or str(e))
         results.append(r)
-    if lib:  # the library is scanned too; the page recognises its own copies there by date and size
+    for lib in libs:  # libraries are scanned too; the page recognises its own copies there by date and size
+        if any(same_or_inside(lib, o) and not same_or_inside(o, lib) for o in libs):
+            continue  # inside another library: that one's walk covers it
         r = {'dir': lib, 'ok': True, 'files': [], 'lib': True}
         try:
-            walk(lib, None, os.path.basename(os.path.normpath(lib)) or lib, 0, r['files'])
+            walk(lib, [], os.path.basename(os.path.normpath(lib)) or lib, 0, r['files'])
         except OSError as e:
             r.update(ok=False, error=e.strerror or str(e))
         results.append(r)
