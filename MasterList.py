@@ -12,7 +12,29 @@ DATA = APP_DIR / 'masterlist-data.json'
 AUDIO = re.compile(r'\.(wav|aiff?|flac|mp3|m4a|ogg)$', re.I)
 # Ableton project internals (Samples/Freeze, Backup) hold files named after tracks that aren't bounces
 SKIP_DIR = re.compile(r'^(samples|backup|ableton project info|\.|\$recycle\.bin|system volume information)', re.I)
-MAX_DEPTH = 4
+MAX_DEPTH = 4  # only for broad folders (a drive root, the Desktop, your user folder); specific folders have no limit
+
+
+def _desktops():
+    out = {Path.home() / 'Desktop'}
+    for k in ('OneDrive', 'OneDriveConsumer', 'OneDriveCommercial'):
+        if os.environ.get(k):
+            out.add(Path(os.environ[k]) / 'Desktop')
+    try:  # the real Desktop, even when Windows has moved it somewhere else
+        import ctypes
+        buf = ctypes.create_unicode_buffer(32768)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 0x10, None, 0, buf) == 0 and buf.value:
+            out.add(Path(buf.value))
+    except Exception:
+        pass
+    return out
+
+
+def depth_limit(folder):
+    """None (no limit) for a specific folder; MAX_DEPTH for a drive root, the Desktop or the user folder."""
+    p = os.path.normcase(os.path.abspath(folder))
+    broad = {os.path.normcase(os.path.abspath(d)) for d in (*_desktops(), Path.home())}
+    return MAX_DEPTH if os.path.dirname(p) == p or p in broad else None
 
 
 def same_or_inside(path, parent):
@@ -22,7 +44,12 @@ def same_or_inside(path, parent):
         return False
 
 
-def walk(folder, libs, rel, depth, out):
+def walk(folder, libs, rel, depth, out, limit=MAX_DEPTH, seen=None):
+    if seen is not None:  # without a depth limit, a junction pointing back up would loop forever
+        real = os.path.normcase(os.path.realpath(folder))
+        if real in seen:
+            return
+        seen.add(real)
     try:
         entries = list(os.scandir(folder))
     except OSError:
@@ -34,8 +61,8 @@ def walk(folder, libs, rel, depth, out):
             if e.is_file() and AUDIO.search(e.name):
                 st = e.stat()
                 out.append({'name': e.name, 'path': rel, 'full': e.path, 'mod': int(st.st_mtime * 1000), 'size': st.st_size})
-            elif e.is_dir() and depth < MAX_DEPTH and not SKIP_DIR.match(e.name) and not any(same_or_inside(e.path, l) for l in libs):
-                walk(e.path, libs, rel + '/' + e.name, depth + 1, out)
+            elif e.is_dir() and (limit is None or depth < limit) and not SKIP_DIR.match(e.name) and not any(same_or_inside(e.path, l) for l in libs):
+                walk(e.path, libs, rel + '/' + e.name, depth + 1, out, limit, seen)
         except OSError:
             pass
 
@@ -54,7 +81,7 @@ def scan(body):
             r['skipped'] = True  # library copies are not new versions
         else:
             try:
-                walk(d, libs, os.path.basename(os.path.normpath(d)) or d, 0, r['files'])
+                walk(d, libs, os.path.basename(os.path.normpath(d)) or d, 0, r['files'], depth_limit(d), set())
             except OSError as e:
                 r.update(ok=False, error=e.strerror or str(e))
         results.append(r)
@@ -63,7 +90,7 @@ def scan(body):
             continue  # inside another library: that one's walk covers it
         r = {'dir': lib, 'ok': True, 'files': [], 'lib': True}
         try:
-            walk(lib, [], os.path.basename(os.path.normpath(lib)) or lib, 0, r['files'])
+            walk(lib, [], os.path.basename(os.path.normpath(lib)) or lib, 0, r['files'], depth_limit(lib), set())
         except OSError as e:
             r.update(ok=False, error=e.strerror or str(e))
         results.append(r)

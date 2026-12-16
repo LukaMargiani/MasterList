@@ -159,7 +159,8 @@ them. When a bounce is found in several places, MasterList shows the original lo
 
 ## Watch folders and the library
 
-- **Watch folders** are scanned every 5 seconds, including subfolders up to 4 levels deep. Folders named *Samples*,
+- **Watch folders** are scanned every 5 seconds, including all their subfolders, however deep. A drive root (such as `E:\`), the
+  Desktop and your user folder are searched only 4 levels deep, so a broad folder stays quick to scan. Folders named *Samples*,
   *Backup*, *Ableton Project Info*, hidden folders and system folders are skipped. **↻ Refresh** scans right away.
 - **Moving a bounce** between watched folders (Desktop → SSD) keeps it the same version and updates where it lives.
 - If a file disappears from every watched folder, its version is marked "not in any watched folder now" and keeps
@@ -286,7 +287,8 @@ It opens in your browser, ready to print or save as PDF.
 
 **A bounce isn't showing up.**
 
-- Check that its folder, or a parent within 4 levels, is watched.
+- Check that its folder, or any folder above it, is watched (within 4 levels if that is a drive root, the Desktop or
+  your user folder).
 - Check that the file name contains the track name.
 - Click **↻ Refresh**.
 - A file being written right now is logged once it stops changing.
