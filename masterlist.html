@@ -61,6 +61,9 @@
   .tag { font-size:12px; padding:2px 8px; border-radius:99px; background:#2b2118; color:var(--acc); }
   .done .tag { background:#15291f; color:var(--ok); }
   .last { font-size:13px; color:var(--dim); }
+  .row .ups { flex-basis:100%; display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding-left:28px; } /* always its own line, so long names never reshuffle the row */
+  .row .name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .last { white-space:nowrap; margin-left:auto; }
   .plat { font-size:12px; padding:3px 8px; color:var(--dim); border:1px solid var(--line); border-radius:99px; cursor:default; }
   .upb.on { background:#15291f; color:var(--ok); border-color:#245c41; }
   .plat.ok { color:var(--ok); border-color:#245c41; }
@@ -326,6 +329,25 @@
   dialog.ask .btns { display:flex; gap:8px; justify-content:flex-end; }
   button.danger { background:#c8453a; border-color:transparent; color:#fff; }
   button.danger:hover { background:#d9564a; border-color:transparent; }
+  /* settings menu, help mode, tutorial */
+  .menu { position:relative; }
+  .gear { display:grid; place-items:center; width:34px; height:32px; padding:0; }
+  .menu-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:220px; padding:5px; background:rgba(28,29,48,.98); border:1px solid var(--hair2, var(--line)); border-radius:10px; box-shadow:0 14px 40px -10px rgba(0,0,0,.85); display:flex; flex-direction:column; }
+  .menu-pop[hidden] { display:none; }
+  .menu-pop button { text-align:left; background:none; border:0; box-shadow:none; border-radius:6px; padding:7px 10px; font-weight:500; }
+  .menu-pop button:hover, .menu-pop button:focus-visible { background:rgba(122,106,240,.22); outline:none; }
+  .menu-pop button[aria-checked=true] { color:var(--ok); }
+  .menu-pop button[aria-checked=true]::after { content:" ✓"; }
+  .menu-pop hr { border:0; border-top:1px solid var(--hair2, var(--line)); margin:4px 6px; width:auto; }
+  #helpOn { font-size:12px; color:var(--ok); border:1px solid rgba(63,227,106,.45); border-radius:99px; padding:2px 4px 2px 10px; white-space:nowrap; }
+  #helpOn button { border:0; background:none; box-shadow:none; padding:0 6px; color:inherit; }
+  #tip { position:fixed; z-index:60; max-width:360px; white-space:pre-line; padding:8px 11px; font-size:12.5px; line-height:1.45; color:#e8e8f4; background:#24254a; border:1px solid #7a6af0; border-radius:8px; box-shadow:0 10px 30px -8px rgba(0,0,0,.8); pointer-events:none; }
+  .help-target { outline:1px dashed rgba(122,106,240,.8); outline-offset:2px; }
+  #tourHi { position:fixed; z-index:55; border-radius:10px; outline:2px solid #3fe36a; box-shadow:0 0 0 9999px rgba(6,6,14,.66); pointer-events:none; transition:all .25s var(--ease, ease); }
+  #tourCard { position:fixed; z-index:56; width:320px; padding:14px 16px 12px; background:#1b1c2e; border:1px solid #7a6af0; border-radius:12px; box-shadow:0 24px 60px -12px rgba(0,0,0,.9); }
+  #tourCard h3 { margin:0 0 6px; font-size:15px; } #tourCard p { margin:0 0 12px; color:#b9bad6; line-height:1.5; font-size:13.5px; }
+  #tourCard .btns { display:flex; gap:8px; align-items:center; justify-content:flex-end; } #tourCard small { margin-right:auto; color:var(--dim); }
+  dialog.ask.info { max-width:560px; } dialog.ask.info p { margin-bottom:10px; }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } html { scroll-behavior:auto; } }
 </style>
 </head>
@@ -333,8 +355,18 @@
 <header>
   <h1><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#141526" stroke="#343c54" stroke-width="2"/><polyline points="32.5,13 29,53 46,54" fill="none" stroke="#a78bfa" stroke-width="4.8" stroke-linejoin="miter" stroke-linecap="square"/><polyline points="17,28.5 32.6,27.2 28.6,38.6 43,37.6 37,48.2" fill="none" stroke="#141526" stroke-width="7.5" stroke-linejoin="miter" stroke-linecap="square"/><polyline points="17,28.5 32.6,27.2 28.6,38.6 43,37.6 37,48.2" fill="none" stroke="#3fe36a" stroke-width="4.8" stroke-linejoin="miter" stroke-linecap="square"/></svg>Master<span>List</span></h1>
   <div id="status"></div>
-  <button data-act="export">Export backup</button>
-  <button data-act="import">Import backup</button>
+  <span id="helpOn" hidden>Help mode: hover anything <button data-act="help" aria-label="Turn help mode off">×</button></span>
+  <div class="menu" id="settings">
+    <button class="gear" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.3 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.6h4l.3-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+    <div class="menu-pop" role="menu" hidden>
+      <button role="menuitem" data-act="info">ⓘ How matching works</button>
+      <button role="menuitemcheckbox" aria-checked="false" data-act="help">? Help mode</button>
+      <button role="menuitem" data-act="tour">▶ Tutorial</button>
+      <hr>
+      <button role="menuitem" data-act="export">⭳ Export backup</button>
+      <button role="menuitem" data-act="import">⭱ Import backup</button>
+    </div>
+  </div>
   <input type="file" id="importFile" accept=".json" hidden>
 </header>
 <div class="wrap">
@@ -384,9 +416,11 @@ const sameFile = (x, f) => (x.file === f.name && x.mod === f.mod) || (x.size != 
 console.assert(sameFile({ file: 'a.wav', mod: 1797119171753, size: 5 }, { name: 'Tanto - master.wav', mod: 1797119172000, size: 5 }), 'rounded copy is the same file');
 console.assert(!sameFile({ file: 'a.wav', mod: 1000, size: 5 }, { name: 'a.wav', mod: 9000, size: 5 }), 'a later bounce is a new file');
 console.assert(!sameFile({ file: 'a.wav', mod: 1000, size: 5 }, { name: 'b.wav', mod: 1500, size: 6 }), 'different size is a new file');
-const latest = t => t.versions.reduce((a, v) => !a || v.mod > a.mod ? v : a, null);
-const lastUp = (t, k) => t.up[k].at(-1);
-const stale = (t, k) => { const u = lastUp(t, k), v = latest(t); return !!(u && v && u.mod !== v.mod); };
+const latest = (t, kind) => t.versions.reduce((a, v) => (!kind || v.kind === kind) && (!a || v.mod > a.mod) ? v : a, null);
+// only masters go to SoundCloud/Exibeat: older upload records of a premaster are kept but no longer count
+const isPreUp = (t, u) => t.versions.some(v => v.mod === u.mod && v.kind === 'mix');
+const lastUp = (t, k) => t.up[k].filter(u => !isPreUp(t, u)).at(-1);
+const stale = (t, k) => { const u = lastUp(t, k), v = latest(t, 'master'); return !!(u && v && u.mod !== v.mod); };
 { // self-check
   const L = [{ tracks: [{ name: 'Intro' }, { name: 'Intro Reprise' }, { name: 'Master Plan' }, { name: 'Ночь' }] }];
   console.assert(matchFile(L, 'INTRO_reprise_mix v2.wav').t.name === 'Intro Reprise', 'longest match');
@@ -402,9 +436,11 @@ const stale = (t, k) => { const u = lastUp(t, k), v = latest(t); return !!(u && 
   for (const f of ["boceta's_m2.wav", 'boceta\u2019s.wav', 'boceta\u02BCs (KLM).wav', 'BOCETAS.wav'])
     console.assert(matchFile([{ tracks: [{ name: 'bocetas' }] }], f)?.t.name === 'bocetas' && matchFile([{ tracks: [{ name: "Boceta's" }] }], f)?.t.name === "Boceta's", 'apostrophes ignored ' + f);
   console.assert(matchFile(L, 'other song.wav') === null, 'no match');
-  const T = { versions: [{ kind: 'mix', mod: 5 }, { kind: 'mix', mod: 1 }, { kind: 'master', mod: 9 }], up: { sc: [{ mod: 5 }] } };
+  const T = { versions: [{ kind: 'mix', mod: 5 }, { kind: 'mix', mod: 1 }, { kind: 'master', mod: 9 }], up: { sc: [{ mod: 5 }], ex: [{ mod: 9 }] } };
   console.assert(label(T, T.versions[0]) === 'premaster v2' && label(T, T.versions[2]) === 'master v1', 'labels by date');
-  console.assert(stale(T, 'sc') === true, 'stale upload');
+  console.assert(!lastUp(T, 'sc') && !stale(T, 'sc') && !stale(T, 'ex'), 'premaster uploads ignored');
+  T.versions.push({ kind: 'mix', mod: 20 }); console.assert(!stale(T, 'ex'), 'a newer premaster needs no reupload');
+  T.versions.push({ kind: 'master', mod: 30 }); console.assert(stale(T, 'ex'), 'a newer master does');
 }
 
 // ---------- state (saved by the app into masterlist-data.json) ----------
@@ -507,20 +543,27 @@ async function scan() {
       }
       scanErr[r.dir] = false;
       for (const f of r.files) {
-        const m = matchFile(S.lists, f.name); if (!m) continue;
-        // same name + same modified time = same bounce, even after you move it to the SSD;
-        // in the library, MasterList's renamed copies keep the original's date and size
-        const same = x => sameFile(x, f);
-        if (m.t.ignored.some(same)) continue; // removed from the app on purpose
-        let v = m.t.versions.find(same);
-        if (!v) {
-          const p = pending[f.full];
-          // a fresh bounce may still be written: wait until size and date hold still for one poll
-          if (Date.now() - f.mod < 60000 && (!p || p.size !== f.size || p.mod !== f.mod)) { pending[f.full] = { size: f.size, mod: f.mod }; continue; }
-          delete pending[f.full];
-          v = await addVersion(m, f, r.lib); changed = true; added++;
+        // a track can sit in several lists: the file belongs to the best match in each of them
+        const ms = S.lists.map(l => matchFile([l], f.name)).filter(Boolean); if (!ms.length) continue;
+        let fresh = null;
+        for (const m of ms) {
+          // same name + same modified time = same bounce, even after you move it to the SSD;
+          // in the library, MasterList's renamed copies keep the original's date and size
+          const same = x => sameFile(x, f);
+          if (m.t.ignored.some(same)) continue; // removed from the app on purpose
+          let v = m.t.versions.find(same);
+          if (!v) {
+            if (fresh === null) { // checked once per file, not once per list
+              const p = pending[f.full];
+              // a fresh bounce may still be written: wait until size and date hold still for one poll
+              fresh = Date.now() - f.mod < 60000 && (!p || p.size !== f.size || p.mod !== f.mod);
+              if (fresh) pending[f.full] = { size: f.size, mod: f.mod }; else delete pending[f.full];
+            }
+            if (fresh) continue;
+            v = await addVersion(m, f, r.lib); changed = true; added++;
+          }
+          if (!where.has(v) || where.get(v).lib) where.set(v, { path: f.path, full: f.full, lib: r.lib }); // prefer the original over the library copy
         }
-        if (!where.has(v) || where.get(v).lib) where.set(v, { path: f.path, full: f.full, lib: r.lib }); // prefer the original over the library copy
       }
     }
   } catch (e) {
@@ -549,13 +592,16 @@ async function refresh() {
 async function addVersion({ l, t, kind }, f, inLib) {
   const v = { file: f.name, full: f.full, kind, mod: f.mod, size: f.size, found: Date.now(), tags: [] };
   t.versions.push(v);
-  if (S.libs.length && !inLib) { // copies go to the first library
+  // the same bounce in another list's track is already in the library: don't copy it twice
+  const twin = allTracks().map(o => o.t !== t && o.t.versions.find(x => sameFile(x, f))).find(Boolean);
+  if (twin) v.copy = twin.copy;
+  else if (S.libs.length && !inLib) { // copies go to the first library
     try { v.copy = (await api('copy', { src: f.full, lib: S.libs[0], list: l.name, track: t.name, base: `${t.name} - ${KIND[kind]} ${stamp(f.mod)}` })).rel; }
     catch (e) { v.copyErr = e.message; }
   }
   const lb = label(t, v);
   // tracks are only ever ticked off by you; a new bounce is just logged
-  if (v.mod > t.openedAt) say(`${t.name}: new ${lb} logged${Object.keys(PLATS).some(k => t.up[k].length) ? ' (needs reupload)' : ''}`);
+  if (v.mod > t.openedAt) say(`${t.name}: new ${lb} logged${kind === 'master' && Object.keys(PLATS).some(k => lastUp(t, k)) ? ' (needs reupload)' : ''}`);
   return v;
 }
 
@@ -603,19 +649,16 @@ function renderMain() {
       <input name="task" placeholder="Task (optional), e.g. vocal tuning" aria-label="Task (optional)"><button class="primary">Add track</button></form>
     <div class="sortbar"><label>Sort <select data-sort aria-label="Sort tracks">${Object.entries(SORTS).map(([k, n]) => `<option value="${k}" ${sortBy() === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label><input type="checkbox" data-donelast ${S.ui.doneLast !== false ? 'checked' : ''}> Crossed-out tracks to the bottom</label></div></div>
-    <ul class="tracks">${ts.map(t => row(t)).join('') || '<li class="lcd-empty">NO TRACKS<small>Add the first track above. Files already in your folders are matched right away.</small></li>'}</ul>
-    <p class="hint">A bounce in any watched folder (and its subfolders) whose name contains the track name is logged as a new version. Small differences are fine: “Tanto_m3”, “Tanto (KLM)” and “Tanto_xmtp” all count as Tanto. If the name contains “premaster” (any spelling: pre-master, Pre_Mstr…) it's a premaster; everything else is a master.
-    Moving a bounce to another watched folder (Desktop → SSD) keeps it the same version and updates where it lives.
-    Files that already exist are matched too, as soon as you add a track.</p>`;
+    <ul class="tracks">${ts.map(t => row(t)).join('') || '<li class="lcd-empty">NO TRACKS<small>Add the first track above. Files already in your folders are matched right away.</small></li>'}</ul>`;
   const f = $('#addTrack');
   if (kept) { f.name.value = kept.name; f.task.value = kept.task; if (kept.focus) f[kept.focus].focus(); }
 }
 function row(t, inList) {
-  const last = latest(t);
+  const last = latest(t), lastM = latest(t, 'master');
   // which version is on each platform; you mark uploads on the versions themselves
   const plat = k => {
     const u = lastUp(t, k), st = stale(t, k), uv = u && t.versions.find(v => v.mod === u.mod);
-    return `<span class="plat ${u ? (st ? 'stale' : 'ok') : ''}" title="${esc(u ? `Uploaded ${fmt(u.at)}` + (st ? `. ${label(t, last)} is newer` : '') : `Not on ${PLATS[k]} yet`)}">${PLATS[k]}: ${u ? esc(uv ? label(t, uv) : 'removed version') + (st ? ' ⚠' : ' ✓') : '–'}</span>`;
+    return `<span class="plat ${u ? (st ? 'stale' : 'ok') : ''}" title="${esc(u ? `Uploaded ${fmt(u.at)}` + (st ? `. ${label(t, lastM)} is newer` : '') : `Not on ${PLATS[k]} yet`)}">${PLATS[k]}: ${u ? esc(uv ? label(t, uv) : 'removed version') + (st ? ' ⚠' : ' ✓') : '–'}</span>`;
   };
   // one button per platform on each version: green = the version that's on it now
   const upBtn = (v, p) => {
@@ -627,18 +670,17 @@ function row(t, inList) {
   return `<li class="${t.done ? 'done' : ''}" data-track="${t.id}">
     <div class="row" data-act="open" data-id="${t.id}">
       <input type="checkbox" ${t.done ? 'checked' : ''} data-act="toggle" data-id="${t.id}" aria-label="Done: ${esc(t.name)}">
-      <span class="name">${openIds.has(t.id) ? '▾' : '▸'} ${esc(t.name)}${inList ? ` <small>· ${esc(inList.name)}</small>` : ''}</span>
-      ${t.task ? `<span class="tag">${esc(t.task)}</span>` : ''}${t.status ? `<span class="status">${esc(t.status)}</span>` : ''}${dueBadge(t)}
+      <span class="name" title="${esc(t.name)}">${openIds.has(t.id) ? '▾' : '▸'} ${esc(t.name)}${inList ? ` <small>· ${esc(inList.name)}</small>` : ''}</span>
       <span class="last">${last ? esc(label(t, last)) + ' · ' + fmt(last.mod) : 'no bounces yet'}</span>
-      ${Object.keys(PLATS).map(plat).join('')}
+      <div class="ups">${Object.keys(PLATS).map(plat).join('')}${t.task ? `<span class="tag">${esc(t.task)}</span>` : ''}${t.status ? `<span class="status">${esc(t.status)}</span>` : ''}${dueBadge(t)}</div>
     </div>
     ${openIds.has(t.id) ? `<div class="details${t.id === justOpened ? ' enter' : ''}">
       <ul>${vs.map(v => {
         const k = esc(vKey(v)), isSel = sel.t === t.id && (sel.v ? sel.v === vKey(v) : v === vs[0]);
-        return `<li data-act="selv" data-id="${t.id}" data-v="${k}" class="${isSel ? 'sel' : ''}" title="Show analysis"><b>${esc(label(t, v))}</b>: ${esc(v.file)} <small>· bounced ${fmt(v.mod)}</small> ${v === vs[0] ? '<span class="newest">newest export</span>' : `<small>· ${span(vs[0].mod - v.mod)} older than ${esc(label(t, vs[0]))}</small>`}<br>
+        return `<li data-act="selv" data-id="${t.id}" data-v="${k}" class="${isSel ? 'sel' : ''}" title="Show analysis"><b>${esc(label(t, v))}</b>: ${esc(v.file)} <small>· bounced ${fmt(v.mod)}</small> ${newestBadge(t, v)}<br>
           <small>${v.missing ? `<span class="gone">not in any watched folder now${v.loc ? ' (last seen in ' + esc(v.loc) + ')' : ''}</span>` : v.loc ? '📁 ' + esc(v.loc) : ''}
           ${v.copy ? ' · copy: ' + esc(v.copy) : ''}${v.copyErr ? ' · copy failed: ' + esc(v.copyErr) : ''}</small>
-          <div>${Object.keys(PLATS).map(p => upBtn(v, p)).join('')} ${v.tags.map(g => chip(t, v, g)).join('')}<button class="mini" data-act="tag" data-id="${t.id}" data-v="${k}">+ tag</button></div></li>`;
+          <div>${v.kind === 'master' ? Object.keys(PLATS).map(p => upBtn(v, p)).join('') : ''} ${v.tags.map(g => chip(t, v, g)).join('')}<button class="mini" data-act="tag" data-id="${t.id}" data-v="${k}">+ tag</button></div></li>`;
       }).join('') || '<li class="hint">No versions yet.</li>'}</ul>
       ${t.ignored.length ? `<details data-keep="rm-${t.id}" ${kept.has('rm-' + t.id) ? 'open' : ''}><summary>Removed versions (${t.ignored.length})</summary><ul>${[...t.ignored].sort((a, b) => b.mod - a.mod).map(x =>
         `<li>${esc(label(t, x))}: ${esc(x.file)} <small>· ${fmt(x.mod)}</small> <button class="mini" data-act="restore" data-id="${t.id}" data-v="${esc(vKey(x))}">Restore</button></li>`).join('')}</ul></details>` : ''}
@@ -657,6 +699,11 @@ function row(t, inList) {
         <small class="hint">Right-click a track or version for rename, remove and delete.</small>
       </div></div>` : ''}
   </li>`;
+}
+// newest premaster and newest master each get a badge; older ones say how far behind the newest of their kind they are
+function newestBadge(t, v) {
+  const n = latest(t, v.kind);
+  return n === v ? `<span class="newest">newest ${KIND[v.kind]}</span>` : `<small>· ${span(n.mod - v.mod)} older than ${esc(label(t, n))}</small>`;
 }
 const SORTS = { due: 'Due date', new: 'Newest added first', old: 'Oldest added first', az: 'A–Z', za: 'Z–A' };
 const sortBy = () => SORTS[S.ui.sort] ? S.ui.sort : 'due';
@@ -917,7 +964,7 @@ function panel() {
   $('#panel').innerHTML = `<h3>${esc(t.name)}</h3><small class="hint">${esc(l.name)}</small>
     <p><select data-selv="${t.id}" aria-label="Version">${vs.map(x => `<option value="${esc(vKey(x))}" ${x === v ? 'selected' : ''}>${esc(label(t, x))} · ${fmt(x.mod)}</option>`).join('')}</select></p>
     <div class="hint">${esc(v.file)}</div>
-    <div class="s">${v === vs[0] ? '<span class="newest">newest export</span>' : `<span class="warn">Newer export: ${esc(label(t, vs[0]))} (${esc(vs[0].file)}), bounced ${span(vs[0].mod - v.mod)} later</span>`}</div>
+    <div class="s">${(n => n === v ? `<span class="newest">newest ${KIND[v.kind]}</span>` : `<span class="warn">Newer ${KIND[v.kind]}: ${esc(label(t, n))} (${esc(n.file)}), bounced ${span(n.mod - v.mod)} later</span>`)(latest(t, v.kind))}</div>
     <div>${v.tags.map(g => chip(t, v, g)).join('')}<button class="mini" data-act="tag" data-id="${t.id}" data-v="${esc(vKey(v))}">+ tag</button></div>
     ${a ? cards(a, p, prev && label(t, prev)) : ''}${a && a.v !== AN_V ? '<p class="hint">Updating analysis…</p>' : ''}
     ${a ? '' : v.anErr ? `<p class="warn">Could not analyze this file: ${esc(v.anErr)}</p>`
@@ -997,8 +1044,155 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- events ----------
+// ---------- settings menu: info, help mode, tutorial, backups ----------
+const menuPop = () => $('#settings .menu-pop');
+function setMenu(open) { menuPop().hidden = !open; $('#settings .gear').setAttribute('aria-expanded', open); if (open) menuPop().querySelector('button').focus(); }
+addEventListener('click', e => { if (!menuPop().hidden && !e.target.closest('#settings')) setMenu(false); }, true);
+function info() {
+  const d = document.createElement('dialog'); d.className = 'ask info';
+  d.innerHTML = `<h3>How matching works</h3>
+    <p>A bounce in any watched folder (and its subfolders) whose name contains the track name is logged as a new version. Small differences are fine: “Tanto_m3”, “Tanto (KLM)” and “Tanto_xmtp” all count as Tanto. Accents, spaces and apostrophes don't matter.</p>
+    <p>If the name contains “premaster” (any spelling: pre-master, Pre_Mstr…) it's a premaster; everything else is a master. Only masters count for SoundCloud and Exibeat uploads.</p>
+    <p>Moving a bounce to another watched folder (Desktop → SSD) keeps it the same version and updates where it lives. Files that already exist are matched too, as soon as you add a track, and a track can be in several lists.</p>
+    <div class="btns"><button value="ok" class="primary">Close</button></div>`;
+  d.addEventListener('click', e => { if (e.target.closest('button') || e.target === d) d.close(); });
+  d.addEventListener('close', () => d.remove());
+  document.body.append(d); d.showModal(); d.querySelector('button').focus();
+}
+// help mode: hover anything for a short explanation (most specific selectors first)
+const CARD_HELP = {"Integrated loudness": "Integrated loudness: the average loudness of the whole track in LUFS (ITU BS.1770 / EBU R128), gated so silence doesn't count.\n• Streaming services turn tracks down to about −14 LUFS (Spotify, YouTube, SoundCloud; Apple Music −16), so a louder master gets turned down, not up.\n• Club and techno masters often sit around −9 to −6 LUFS.\n• Momentary max = loudest 0.4 s; short-term max = loudest 3 s.\n• The ± line compares with the earlier version.", "True peak": "True peak: the highest peak after 4× oversampling, in dBTP. It catches the peaks between samples that a normal peak meter misses.\n• MP3, AAC and streaming codecs add overshoot, so keep it at or below −1 dBTP (−2 for very loud masters). The card turns yellow above −1.\n• Sample peak is the plain highest sample, without oversampling.", "PLR": "PLR (peak-to-loudness ratio): true peak minus integrated loudness. It shows how hard the master is limited.\n• Under 8 dB: heavily limited, transients flattened (yellow).\n• 8–12 dB: a typical loud modern master.\n• Over 12 dB: open and dynamic; punchier transients.", "Loudness range": "Loudness range (LRA, EBU Tech 3342): how far apart the quiet and loud parts of the track are, in LU, from short-term loudness (the quietest 10% and loudest 5% are ignored).\n• 3–6 LU: steady loudness, typical for club music.\n• 10 LU or more: big contrast, like long breakdowns against drops, or film and classical.", "Clipped samples": "Clipped samples: how many samples hit full scale (0 dBFS).\n• Ideally 0.\n• A handful can come from a limiter set right at 0 dB; many usually mean audible clipping or a bounce that went over. The card turns yellow when there are any.", "Correlation": "Correlation: how alike the left and right channels are, from −1 to +1.\n• +1 = mono; around 0 = very wide; below 0 = out of phase, so parts cancel when played in mono (phones, club PAs, Bluetooth speakers).\n• “Lowest (3 s)” is the worst 3-second stretch: it finds short problem moments that the average hides. Yellow when it drops below 0.", "Stereo width": "Stereo width: side (L−R) energy as a share of mid + side.\n• 0% = mono.\n• 10–35% = a typical mix.\n• Over 50% = more side than centre: usually phase problems or an extreme stereo widener (yellow).", "Low end < 150 Hz": "Low end < 150 Hz: correlation of only the content below 150 Hz.\n• Kick and bass should be nearly mono (0.9–1.0) so they hit hard in clubs and on mono systems.\n• Under 0.5 (yellow), the low end loses power when summed to mono: check stereo bass, wide sub layers or chorus on the bass.", "Stereo": "This file has a single channel, so there's no stereo image to measure."};
+const FR_HELP = "Frequency response: the average tone of the whole track, like Expose 2.\n• Smoothed to 1/3 octave and tilted +4.5 dB per octave around 1 kHz, so a well-balanced master reads roughly flat. Sloping down to the right = dull, up = bright.\n• Vertical lines mark the usual EQ frequencies; SUB, BASS, MIDS, PRESENCE and AIR name the regions.\n• dB is relative (tone, not level).\n• With a comparison picked, the other version is the dashed purple line, and “Biggest change” names the frequency that moved most.", LOUD_HELP = "Loudness over time: short-term loudness (3-second window) across the whole track, in LUFS.\n• Shows the energy of the arrangement: intros, breakdowns, drops.\n• A flat line at the top means the track is squashed to one level; big dips are quiet sections.\n• With a comparison picked, the other version is the purple line, so you can see where a new master got louder or flatter.";
+const HELP = [
+  ['#settings', 'Settings: how matching works, help mode, the tutorial, and backup export and import.'],
+  ['#helpOn', 'Help mode is on. Click × to turn it off.'],
+  ['[data-act=addwatch]', 'Add a folder you bounce into. MasterList checks it every 5 seconds, subfolders included.'],
+  ['[data-act=addlib]', 'Add a library folder. Libraries are scanned too, and the starred one gets a neatly named copy of every new bounce.'],
+  ['[data-act=refresh]', 'Scan every folder right now instead of waiting for the next automatic check.'],
+  ['[data-act=folders]', 'Show or hide your watched and library folders.'],
+  ['[data-act=unwatch]', 'Stop watching this folder. Versions already logged stay.'],
+  ['[data-act=mainlib]', 'Send new library copies to this library instead.'],
+  ['[data-act=unlib]', 'Remove this library from MasterList. The files stay on disk.'],
+  ['.pill', 'A folder MasterList scans. Hover it to see the full path.'],
+  ['#lists .reup', 'Tracks whose newest master is newer than the one on SoundCloud or Exibeat.'],
+  ['#lists li', 'A list: an album, an EP or a client. Click to open it. The number is how many tracks are still open.'],
+  ['#addList', 'Create a new list: type a name and press Enter.'],
+  ['#addTrack', 'Add a track by the name used in your bounce file names. Files already in your folders are matched right away.'],
+  ['[data-act=client]', 'Set the client name shown on reports for this list.'],
+  ['[data-act=renameList]', 'Rename this list.'],
+  ['[data-act=delList]', 'Delete this list and its tracks from MasterList (asks first). Files on disk are not touched.'],
+  ['.sortbar', 'Sort the tracks, and choose whether ticked-off tracks drop to the bottom.'],
+  ['.row [data-act=toggle]', 'Tick a track off when it\'s finished. Only you decide when that is.'],
+  ['.plat', 'Which master is on SoundCloud or Exibeat. ⚠ means there is a newer master to upload.'],
+  ['.row .last', 'The newest version of this track and when it was bounced.'],
+  ['.row .due', 'Due date. Set it under Additional details.'],
+  ['.row', 'Click to show this track\'s versions. Right-click to rename, remove or delete it.'],
+  ['.upb', 'Click when you upload this master. Green is the version that\'s online now; hover to see when.'],
+  ['[data-act=tag]', 'Add your own tag to this version, for example “client approved”.'],
+  ['.chip', 'A tag on this version.'],
+  ['.newest', 'The newest premaster or newest master of this track.'],
+  ['[data-act=selv]', 'A logged version. Click to see its analysis on the right. Right-click to remove it from the app.'],
+  ['.more', 'Due date, client status, notes and an optional task.'],
+  ['[data-act=rmOld]', 'Remove all but the newest versions from MasterList (asks first). Files stay on disk.'],
+  // analysis panel: one explanation per metric, chart and control
+  ['.card', el => CARD_HELP[el.querySelector('.k')?.textContent] || 'A measurement of this version.'],
+  ['.frchart', FR_HELP],
+  ['svg.chart', LOUD_HELP],
+  ['h4', el => /^Frequency/.test(el.textContent) ? FR_HELP : /^Loudness/.test(el.textContent) ? LOUD_HELP : null],
+  ['[data-act=frmode][data-m=m]', 'Mid = (L+R)/2: what sits in the centre: kick, bass, lead vocal, snare. It\'s also what a mono speaker plays.'],
+  ['[data-act=frmode][data-m=s]', 'Side = (L−R)/2: only the stereo part: reverbs, wide synths, panned sounds. A lot of side energy in the sub or bass usually means low end that isn\'t mono.'],
+  ['[data-act=frmode][data-m=st]', 'Stereo: both channels together, the way you normally hear the track.'],
+  ['[data-frcmp]', 'Overlay another version of this track on the frequency response and the loudness graph, to see exactly what changed between bounces.'],
+  ['[data-selv]', 'Pick which version of this track to analyse.'],
+  ['.axis', 'Time runs along the bottom. The range in the middle is the loudest and quietest short-term loudness on the graph.'],
+  ['#panel .legend', 'Which line is which version, and the settings the frequency response uses.'],
+  ['#panel .facts', 'Length, sample rate, bit depth, channels and file size. If the length changed since the earlier version, the difference is in brackets.'],
+  ['[data-act=abOpen]', 'Play this version against another one in sync and switch between them instantly (X). Loudness matching keeps the louder one from fooling your ears.'],
+  ['[data-act=report]', 'A clean one-page report of this version for a client: loudness, peaks, stereo and what changed. Print it or save it as PDF.'],
+  ['[data-act=reanalyze]', 'Run the analysis again, for example after you replaced the file.'],
+  ['#player [data-act=pp]', 'Play or pause both versions (Space).'],
+  ['#player .ab', 'Listen to this side. Both versions play in sync and only the selected one is heard, so switching is instant (X).'],
+  ['#match', 'Turn the louder version down so both play at the same loudness. Louder always sounds better at first, so this keeps the comparison honest.'],
+  ['#seek', 'Jump to any point in the track.'],
+  ['[data-act=closePlayer]', 'Close the player.'],
+  ['#split', 'Drag to resize the analysis panel.'],
+  ['#player', 'Play and A/B two versions. Space plays or pauses, X switches.'],
+  ['#panel', 'Analysis of the selected version: loudness, true peak, stereo and frequency response. You can compare it with other versions.'],
+];
+let helpOn = false, helpEl = null;
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.append(tip);
+function setHelp(on) {
+  helpOn = on; $('#helpOn').hidden = !on; tip.hidden = true; helpEl?.classList.remove('help-target'); helpEl = null;
+  $('#settings [data-act=help]').setAttribute('aria-checked', on);
+  if (on) toast('Help mode on: hover anything to see what it does.');
+}
+document.addEventListener('mousemove', e => {
+  if (!helpOn) return;
+  let hit = null;
+  for (const [sel, text] of HELP) { const el = e.target.closest?.(sel), t = el && (typeof text === 'function' ? text(el) : text); if (t) { hit = [el, t]; break; } }
+  if (helpEl !== hit?.[0]) { helpEl?.classList.remove('help-target'); helpEl = hit?.[0] || null; helpEl?.classList.add('help-target'); }
+  if (!hit) return tip.hidden = true;
+  tip.textContent = hit[1]; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px';
+  tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, e.clientY + 18 + h > innerHeight ? e.clientY - h - 12 : e.clientY + 18)) + 'px';
+});
+// tutorial: points at each part of the app in the order you'd use it; steps whose part isn't on screen are skipped
+const TOUR = [
+  ['#addList', 'Create a list', 'Start with a list: an album, an EP or a client. Type its name here and press Enter.'],
+  ['#lists', 'Your lists', 'Your lists live here. Click one to open it. “Needs reupload” appears when a newer master exists than the one on SoundCloud or Exibeat.'],
+  ['#status', 'Folders', 'Watch the folders you bounce into (Desktop, an SSD…). Library folders are scanned too and collect a neatly named copy of every bounce.'],
+  ['#addTrack', 'Add tracks', 'Add each track by the name used in your bounce file names. Files already in your folders are matched right away.'],
+  ['.sortbar', 'Sorting', 'Sort by due date, when you added them or A–Z, and choose whether finished tracks drop to the bottom.'],
+  ['.tracks > li[data-track]', 'A track', 'Click a track to see its versions, upload buttons and details. Tick the box when it\'s finished. Right-click for rename, remove and delete.'],
+  ['.tracks > li[data-track] .ups', 'Uploads', 'Which master is on SoundCloud and Exibeat. Mark an upload on the master itself; ⚠ means a newer master is waiting.'],
+  ['#panel', 'Analysis', 'Click a version to see its loudness, true peak, stereo and frequency response, and compare it with other versions.'],
+  ['#settings', 'Settings', 'How matching works, help mode, this tutorial and backups are all in here.'],
+];
+let tour = null;
+function tourGo(i, dir = 1) {
+  while (i >= 0 && i < TOUR.length && !$(TOUR[i][0])) i += dir;
+  if (i < 0 || i >= TOUR.length) return tourEnd();
+  tour ||= { hi: Object.assign(document.createElement('div'), { id: 'tourHi' }), card: Object.assign(document.createElement('div'), { id: 'tourCard' }), timer: setInterval(tourPlace, 400) };
+  tour.i = i; document.body.append(tour.hi, tour.card);
+  const shown = TOUR.filter(s => $(s[0])), n = shown.indexOf(TOUR[i]) + 1, last = !TOUR.slice(i + 1).some(s => $(s[0]));
+  tour.card.innerHTML = `<h3>${TOUR[i][1]}</h3><p>${TOUR[i][2]}</p><div class="btns"><small>${n} of ${shown.length}</small>
+    <button data-tour="end">Skip</button>${n > 1 ? '<button data-tour="back">Back</button>' : ''}<button class="primary" data-tour="${last ? 'end' : 'next'}">${last ? 'Done' : 'Next'}</button></div>`;
+  $(TOUR[i][0]).scrollIntoView({ block: 'nearest' });
+  tourPlace(); tour.card.querySelector('.primary').focus();
+}
+function tourPlace() {
+  if (!tour) return;
+  const el = $(TOUR[tour.i][0]); if (!el) return tourGo(tour.i + 1);
+  const r = el.getBoundingClientRect(), c = tour.card, pad = 6;
+  Object.assign(tour.hi.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  const below = r.bottom + 14 + c.offsetHeight < innerHeight, right = r.left + 320 > innerWidth - 8;
+  c.style.top = Math.max(8, below ? r.bottom + 14 : r.top - c.offsetHeight - 14) + 'px';
+  c.style.left = Math.max(8, right ? innerWidth - 328 : r.left) + 'px';
+  if (!below && r.top - c.offsetHeight - 14 < 8) { c.style.top = Math.min(innerHeight - c.offsetHeight - 8, r.top + 8) + 'px'; c.style.left = Math.max(8, Math.min(r.right + 14, innerWidth - 328)) + 'px'; }
+}
+// the tour runs by itself only the very first time (a fresh install with nothing in it); later it's in the settings menu
+function firstRun() {
+  if (S.ui.toured) return;
+  S.ui.toured = true; save();
+  if (!S.lists.length && !S.watch.length) setTimeout(() => tourGo(0), 700);
+}
+function tourEnd() { if (!tour) return; clearInterval(tour.timer); tour.hi.remove(); tour.card.remove(); tour = null; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tour]'); if (!b || !tour) return;
+  ({ next: () => tourGo(tour.i + 1), back: () => tourGo(tour.i - 1, -1), end: tourEnd })[b.dataset.tour]();
+});
+addEventListener('resize', () => tourPlace());
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+  if (tour) tourEnd(); else if (!menuPop().hidden) { setMenu(false); $('#settings .gear').focus(); } else if (helpOn) setHelp(false);
+});
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.closest('.menu-pop')) setMenu(false);
+  if (el.dataset.act === 'menu') return setMenu(menuPop().hidden);
+  if (el.dataset.act === 'info') return info();
+  if (el.dataset.act === 'help') return setHelp(!helpOn);
+  if (el.dataset.act === 'tour') return tourGo(0);
   const a = el.dataset.act, { l, t } = findTrack(el.dataset.id), now = Date.now();
   const v = t && el.dataset.v && t.versions.find(x => vKey(x) === el.dataset.v);
   if (a === 'frmode') { frMode = el.dataset.m; return panel(); }
@@ -1091,7 +1285,7 @@ document.addEventListener('submit', e => {
 });
 
 // ---------- start ----------
-const start = () => api('load').then(d => { if (d) S = d; migrate(); if (S.ui.pw) setPanelW(S.ui.pw); render(); status(); scan(); setInterval(scan, 5000); },
+const start = () => api('load').then(d => { if (d) S = d; migrate(); if (S.ui.pw) setPanelW(S.ui.pw); render(); status(); scan(); setInterval(scan, 5000); firstRun(); },
   e => { $('#main').innerHTML = '<p class="empty">Could not load your data: ' + esc(e.message) + '</p>'; });
 window.pywebview?.api ? start() : window.addEventListener('pywebviewready', start, { once: true });
 </script>

@@ -31,6 +31,7 @@ Exibeat, and which tracks are still open.
 - [A/B player](#ab-player)
 - [Client reports](#client-reports)
 - [Tray, notifications and backups](#tray-notifications-and-backups)
+- [Settings menu](#settings-menu)
 - [Keyboard and mouse](#keyboard-and-mouse)
 - [Where your data lives](#where-your-data-lives)
 - [Troubleshooting](#troubleshooting)
@@ -50,7 +51,8 @@ Exibeat, and which tracks are still open.
   Accents, capitals, spaces and apostrophes don't matter (`Bocetas` = `Boceta's`).
 - **One file is one version**, wherever it sits. The same bounce on the Desktop, on an external SSD and in the library
   is counted once.
-- **Newest export, always visible.** Every version shows how much older it is than the newest one.
+- **Newest premaster and newest master, always visible.** Every other version shows how much older it is than the
+  newest of its kind.
 - **A library folder** that collects a neatly named copy of every bounce, sorted by list and track. Your original
   files are never moved, renamed or changed.
 - **Upload tracking** for SoundCloud and Exibeat: one click marks which version is online, and a *Needs reupload* view
@@ -90,6 +92,9 @@ Requirements: Windows 10 or 11 with the Microsoft Edge WebView2 runtime, which W
    matched straight away.
 5. Keep working. Each new bounce appears under its track within a few seconds.
 
+The first time you open MasterList, a short guided tour shows you around. You can run it again any time from the
+**⚙ settings** button (top right) → **Tutorial**, or turn on **Help mode** and hover over anything to see what it does.
+
 ---
 
 ## Lists and tracks
@@ -122,6 +127,7 @@ simplified:
 
 So `Kammerde - Tantō_mx2ms2.wav` matches *Tanto*, and `bocetaʼs (KLM).wav` matches *Boceta's*. If several tracks
 match, the longest name wins, so *Tanto Remix* doesn't steal files from *Tanto*.
+A track can be in several lists (say *All tracks* and an EP): each list gets the file, and the library keeps one copy.
 
 **Premaster or master:** if the file name contains "premaster" in any spelling (`Pre-Master`, `pre_mstr`, `PREMSTR`,
 …) it's a premaster. Everything else is a master.
@@ -136,8 +142,8 @@ so half-written exports are never logged.
 ## Versions
 
 - Each track counts its premasters and masters separately: *premaster v1*, *master v1*, *master v2*, …
-- **Newest export:** the newest version gets a badge. Every other version says how much older it is, for example
-  "2 days older than master v3". The A/B player marks the newer side too.
+- **Newest premaster / newest master:** the newest of each kind gets a badge. Every other version says how much older
+  it is than the newest of its kind, for example "2 days older than master v3". The A/B player marks the newer side too.
 - **Tags:** add your own tags to any version (*client approved*, *radio edit*, *sent to label*). Tags you used before
   are suggested.
 - **Remove version from app** hides a version without touching the file, and scans won't add it back. Removed
@@ -159,7 +165,8 @@ them. When a bounce is found in several places, MasterList shows the original lo
 
 ## Watch folders and the library
 
-- **Watch folders** are scanned every 5 seconds, including subfolders up to 4 levels deep. Folders named *Samples*,
+- **Watch folders** are scanned every 5 seconds, including all their subfolders, however deep. A drive root (such as `E:\`), the
+  Desktop and your user folder are searched only 4 levels deep, so a broad folder stays quick to scan. Folders named *Samples*,
   *Backup*, *Ableton Project Info*, hidden folders and system folders are skipped. **↻ Refresh** scans right away.
 - **Moving a bounce** between watched folders (Desktop → SSD) keeps it the same version and updates where it lives.
 - If a file disappears from every watched folder, its version is marked "not in any watched folder now" and keeps
@@ -176,12 +183,14 @@ them. When a bounce is found in several places, MasterList shows the original lo
 
 ## Upload tracking
 
-Each version has a **SoundCloud** and an **Exibeat** button:
+Each **master** has a **SoundCloud** and an **Exibeat** button. Premasters don't: nobody uploads a premaster, so they
+never count towards uploads or *Needs reupload*.
 
 - Click it when you upload that version. It turns green, and the version that was green before turns gray.
 - Hover over it to see when it was uploaded. Click a green button again to undo.
-- The track row shows which version is on each platform, with ⚠ when a newer version exists.
-- **⚠ Needs reupload** on the left lists every track, across all lists, whose newest version is newer than the one
+- The track row shows which master is on each platform, on its own line under the track name, with ⚠ when a newer
+  master exists.
+- **⚠ Needs reupload** on the left lists every track, across all lists, whose newest master is newer than the one
   you uploaded.
 
 MasterList doesn't upload anything itself. It records what you did.
@@ -255,7 +264,23 @@ It opens in your browser, ready to print or save as PDF.
   message appears in the app.
 - **Only one copy runs.** Starting MasterList again brings the open window to the front.
 - **Export backup** saves all your lists as a JSON file. **Import backup** replaces everything with a backup, after
-  asking you.
+  asking you. Both are in the **⚙ settings** menu.
+
+---
+
+## Settings menu
+
+The **⚙** button at the top right holds:
+
+- **How matching works:** a short explanation of how bounce names are matched to tracks.
+- **Help mode:** while it's on, hover over any part of the app to see what it does. In the analysis panel every
+  metric, chart and control has its own explanation, with typical values to aim for (for example streaming
+  loudness targets, safe true peak, how much PLR means heavily limited, mono-compatible bass). Turn it off from the
+  menu, the × next to *Help mode*, or Escape.
+- **Tutorial:** a guided tour that points at each part of the app in the order you'd use it: create a list, watch
+  folders, add tracks, open a track, mark uploads, read the analysis. It starts by itself only the very first time
+  MasterList opens on a new install, never again after that.
+- **Export backup** and **Import backup**.
 
 ---
 
@@ -286,7 +311,8 @@ It opens in your browser, ready to print or save as PDF.
 
 **A bounce isn't showing up.**
 
-- Check that its folder, or a parent within 4 levels, is watched.
+- Check that its folder, or any folder above it, is watched (within 4 levels if that is a drive root, the Desktop or
+  your user folder).
 - Check that the file name contains the track name.
 - Click **↻ Refresh**.
 - A file being written right now is logged once it stops changing.
