@@ -21,6 +21,11 @@
   .pill { font-size:13px; color:var(--dim); border:1px solid var(--line); border-radius:99px; padding:2px 4px 2px 10px; display:inline-flex; gap:6px; align-items:center; }
   .pill b { color:var(--ok); font-weight:500; }
   .pill button { border:0; padding:0 6px; background:none; color:var(--dim); }
+  header { position:relative; z-index:10; } /* above main, so the folder dropdown is not covered */
+  .folders { position:relative; }
+  .pill.fold { cursor:pointer; padding:2px 10px; }
+  .fold-pop { position:absolute; top:calc(100% + 6px); left:0; z-index:30; display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:8px; min-width:100%; background:#0d0f16; border:1px solid var(--hair2, var(--line)); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+  .pill .main { color:var(--lcd-txt, var(--ok)); padding:0 4px; }
   .wrap { flex:1; min-height:0; display:grid; grid-template-columns:clamp(190px, 17vw, 250px) minmax(0, 1fr) 7px var(--pw, clamp(330px, 32vw, 620px)); }
   aside, main, #panel { min-height:0; overflow:auto; }
   aside { border-right:1px solid var(--line); padding:14px; }
@@ -403,9 +408,9 @@ const stale = (t, k) => { const u = lastUp(t, k), v = latest(t); return !!(u && 
 }
 
 // ---------- state (saved by the app into masterlist-data.json) ----------
-let S = { lists: [], cur: null, watch: [], lib: null };
+let S = { lists: [], cur: null, watch: [], libs: [] };
 function mergeDupes(t) {
-  const inLib = v => S.lib && v.full && v.full.toLowerCase().startsWith(S.lib.toLowerCase());
+  const inLib = v => !!v.full && S.libs.some(l => v.full.toLowerCase().startsWith(l.toLowerCase()));
   const keep = [];
   // originals win over library copies, then whichever was found first
   for (const v of [...t.versions].sort((a, b) => inLib(a) - inLib(b) || (a.found || 0) - (b.found || 0))) {
@@ -418,7 +423,7 @@ function mergeDupes(t) {
   if (keep.length < t.versions.length) t.versions = t.versions.filter(v => keep.includes(v));
 }
 function migrate() { // older saved data: single sc/ex record per track
-  S.watch ||= []; S.lib ||= null; S.ui ||= {};
+  S.watch ||= []; S.libs ||= S.lib ? [S.lib] : []; delete S.lib; S.ui ||= {}; // one library became a list
   for (const l of S.lists) for (const t of l.tracks) {
     t.ignored ||= [];
     if (t.needs) { if (t.needs !== 'custom') delete t.task; delete t.needs; } // the old premaster/master task choice is gone
@@ -458,25 +463,42 @@ async function addWatch() {
   if (S.watch.some(w => samePath(w, p))) return toast(`${baseName(p)} is already watched.`);
   S.watch.push(p); save(); scan();
 }
-async function pickLib() { const p = await pickFolder(); if (!p) return; S.lib = p; save(); scan(); }
-function removeWatch(i) { S.watch.splice(i, 1); save(); scan(); }
-function status() {
-  $('#status').innerHTML =
-    S.watch.map((d, i) => `<span class="pill" title="${esc(d)}">Watching <b>${esc(baseName(d))}</b><button data-act="unwatch" data-i="${i}" aria-label="Stop watching ${esc(baseName(d))}">×</button></span>`).join('')
-    + `<button ${S.watch.length ? '' : 'class="primary"'} data-act="addwatch">+ Watch a folder</button>`
-    + (S.lib ? `<span class="pill" title="${esc(S.lib)}">Library <b>${esc(baseName(S.lib))}</b><button data-act="picklib" aria-label="Change library folder">✎</button></span>`
-      : `<button data-act="picklib">Choose library folder (optional)</button>`)
-    + (S.watch.length || S.lib ? `<button data-act="refresh" title="Scan the watched folders and the library again">↻ Refresh</button>` : '');
+async function addLib() {
+  const p = await pickFolder(); if (!p) return;
+  if (S.libs.some(l => samePath(l, p))) return toast(`${baseName(p)} is already a library folder.`);
+  S.libs.push(p); save(); scan();
 }
+function removeLib(i) { S.libs.splice(i, 1); save(); scan(); }
+function mainLib(i) { S.libs.unshift(...S.libs.splice(i, 1)); save(); }
+function removeWatch(i) { S.watch.splice(i, 1); save(); scan(); }
+let foldersOpen = false;
+function status() {
+  const watch = S.watch.map((d, i) => `<span class="pill" title="${esc(d)}">Watching <b>${esc(baseName(d))}</b><button data-act="unwatch" data-i="${i}" aria-label="Stop watching ${esc(baseName(d))}">×</button></span>`);
+  const libs = S.libs.map((d, i) => `<span class="pill" title="${esc(d)}${i ? '' : ' (new library copies go here)'}">Library <b>${esc(baseName(d))}</b>`
+    + (S.libs.length > 1 ? (i ? `<button data-act="mainlib" data-i="${i}" title="Send new library copies here" aria-label="Send new copies to ${esc(baseName(d))}">☆</button>` : `<span class="main" title="New library copies go here">★</span>`) : '')
+    + `<button data-act="unlib" data-i="${i}" aria-label="Remove library ${esc(baseName(d))}">×</button></span>`);
+  const n = watch.length + libs.length, many = n > 3;
+  if (!many) foldersOpen = false;
+  const sum = [S.watch.length && `${S.watch.length} watched`, S.libs.length && `${S.libs.length} librar${S.libs.length > 1 ? 'ies' : 'y'}`].filter(Boolean).join(' · ');
+  $('#status').innerHTML =
+    (many ? `<div class="folders"><button class="pill fold" data-act="folders" aria-expanded="${foldersOpen}">Folders <b>${sum}</b> ${foldersOpen ? '▴' : '▾'}</button>`
+      + (foldersOpen ? `<div class="fold-pop">${watch.join('')}${libs.join('')}</div>` : '') + '</div>'
+      : watch.join('') + libs.join(''))
+    + `<button ${S.watch.length ? '' : 'class="primary"'} data-act="addwatch">+ Watch a folder</button>`
+    + `<button data-act="addlib" title="Library folders are scanned too; new bounces are copied into the starred one">+ Library folder${S.libs.length ? '' : ' (optional)'}</button>`
+    + (n ? `<button data-act="refresh" title="Scan the watched folders and the libraries again">↻ Refresh</button>` : '');
+}
+// clicking anywhere outside the folder dropdown closes it
+addEventListener('click', e => { if (foldersOpen && !e.target.closest('.folders')) { foldersOpen = false; status(); } }, true);
 
 // ---------- watching ----------
 const pending = {}; let scanning = false, scanErr = {};
 async function scan() {
-  if ((!S.watch.length && !S.lib) || scanning) return null;
+  if ((!S.watch.length && !S.libs.length) || scanning) return null;
   scanning = true;
   const where = new Map(); let allRead = true, changed = false, added = 0;
   try {
-    const { results } = await api('scan', { dirs: S.watch, lib: S.lib });
+    const { results } = await api('scan', { dirs: S.watch, libs: S.libs });
     for (const r of results) {
       if (!r.ok) {
         allRead = false;
@@ -527,8 +549,8 @@ async function refresh() {
 async function addVersion({ l, t, kind }, f, inLib) {
   const v = { file: f.name, full: f.full, kind, mod: f.mod, size: f.size, found: Date.now(), tags: [] };
   t.versions.push(v);
-  if (S.lib && !inLib) {
-    try { v.copy = (await api('copy', { src: f.full, lib: S.lib, list: l.name, track: t.name, base: `${t.name} - ${KIND[kind]} ${stamp(f.mod)}` })).rel; }
+  if (S.libs.length && !inLib) { // copies go to the first library
+    try { v.copy = (await api('copy', { src: f.full, lib: S.libs[0], list: l.name, track: t.name, base: `${t.name} - ${KIND[kind]} ${stamp(f.mod)}` })).rel; }
     catch (e) { v.copyErr = e.message; }
   }
   const lb = label(t, v);
@@ -995,7 +1017,10 @@ document.addEventListener('click', async e => {
   }
   if (a === 'client') { const n = prompt('Client for this list (shown on reports)', cur().client || ''); if (n === null) return; cur().client = n.trim(); }
   if (a === 'addwatch') return addWatch();
-  if (a === 'picklib') return pickLib();
+  if (a === 'addlib') return addLib();
+  if (a === 'unlib') return removeLib(+el.dataset.i);
+  if (a === 'mainlib') return mainLib(+el.dataset.i);
+  if (a === 'folders') { foldersOpen = !foldersOpen; return status(); }
   if (a === 'refresh') return refresh();
   if (a === 'unwatch') return removeWatch(+el.dataset.i);
   if (a === 'pickList') S.cur = el.dataset.id;
