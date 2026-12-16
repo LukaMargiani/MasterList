@@ -341,7 +341,7 @@
   .menu-pop hr { border:0; border-top:1px solid var(--hair2, var(--line)); margin:4px 6px; width:auto; }
   #helpOn { font-size:12px; color:var(--ok); border:1px solid rgba(63,227,106,.45); border-radius:99px; padding:2px 4px 2px 10px; white-space:nowrap; }
   #helpOn button { border:0; background:none; box-shadow:none; padding:0 6px; color:inherit; }
-  #tip { position:fixed; z-index:60; max-width:300px; padding:8px 11px; font-size:12.5px; line-height:1.45; color:#e8e8f4; background:#24254a; border:1px solid #7a6af0; border-radius:8px; box-shadow:0 10px 30px -8px rgba(0,0,0,.8); pointer-events:none; }
+  #tip { position:fixed; z-index:60; max-width:360px; white-space:pre-line; padding:8px 11px; font-size:12.5px; line-height:1.45; color:#e8e8f4; background:#24254a; border:1px solid #7a6af0; border-radius:8px; box-shadow:0 10px 30px -8px rgba(0,0,0,.8); pointer-events:none; }
   .help-target { outline:1px dashed rgba(122,106,240,.8); outline-offset:2px; }
   #tourHi { position:fixed; z-index:55; border-radius:10px; outline:2px solid #3fe36a; box-shadow:0 0 0 9999px rgba(6,6,14,.66); pointer-events:none; transition:all .25s var(--ease, ease); }
   #tourCard { position:fixed; z-index:56; width:320px; padding:14px 16px 12px; background:#1b1c2e; border:1px solid #7a6af0; border-radius:12px; box-shadow:0 24px 60px -12px rgba(0,0,0,.9); }
@@ -1060,6 +1060,8 @@ function info() {
   document.body.append(d); d.showModal(); d.querySelector('button').focus();
 }
 // help mode: hover anything for a short explanation (most specific selectors first)
+const CARD_HELP = {"Integrated loudness": "Integrated loudness: the average loudness of the whole track in LUFS (ITU BS.1770 / EBU R128), gated so silence doesn't count.\n• Streaming services turn tracks down to about −14 LUFS (Spotify, YouTube, SoundCloud; Apple Music −16), so a louder master gets turned down, not up.\n• Club and techno masters often sit around −9 to −6 LUFS.\n• Momentary max = loudest 0.4 s; short-term max = loudest 3 s.\n• The ± line compares with the earlier version.", "True peak": "True peak: the highest peak after 4× oversampling, in dBTP. It catches the peaks between samples that a normal peak meter misses.\n• MP3, AAC and streaming codecs add overshoot, so keep it at or below −1 dBTP (−2 for very loud masters). The card turns yellow above −1.\n• Sample peak is the plain highest sample, without oversampling.", "PLR": "PLR (peak-to-loudness ratio): true peak minus integrated loudness. It shows how hard the master is limited.\n• Under 8 dB: heavily limited, transients flattened (yellow).\n• 8–12 dB: a typical loud modern master.\n• Over 12 dB: open and dynamic; punchier transients.", "Loudness range": "Loudness range (LRA, EBU Tech 3342): how far apart the quiet and loud parts of the track are, in LU, from short-term loudness (the quietest 10% and loudest 5% are ignored).\n• 3–6 LU: steady loudness, typical for club music.\n• 10 LU or more: big contrast, like long breakdowns against drops, or film and classical.", "Clipped samples": "Clipped samples: how many samples hit full scale (0 dBFS).\n• Ideally 0.\n• A handful can come from a limiter set right at 0 dB; many usually mean audible clipping or a bounce that went over. The card turns yellow when there are any.", "Correlation": "Correlation: how alike the left and right channels are, from −1 to +1.\n• +1 = mono; around 0 = very wide; below 0 = out of phase, so parts cancel when played in mono (phones, club PAs, Bluetooth speakers).\n• “Lowest (3 s)” is the worst 3-second stretch: it finds short problem moments that the average hides. Yellow when it drops below 0.", "Stereo width": "Stereo width: side (L−R) energy as a share of mid + side.\n• 0% = mono.\n• 10–35% = a typical mix.\n• Over 50% = more side than centre: usually phase problems or an extreme stereo widener (yellow).", "Low end < 150 Hz": "Low end < 150 Hz: correlation of only the content below 150 Hz.\n• Kick and bass should be nearly mono (0.9–1.0) so they hit hard in clubs and on mono systems.\n• Under 0.5 (yellow), the low end loses power when summed to mono: check stereo bass, wide sub layers or chorus on the bass.", "Stereo": "This file has a single channel, so there's no stereo image to measure."};
+const FR_HELP = "Frequency response: the average tone of the whole track, like Expose 2.\n• Smoothed to 1/3 octave and tilted +4.5 dB per octave around 1 kHz, so a well-balanced master reads roughly flat. Sloping down to the right = dull, up = bright.\n• Vertical lines mark the usual EQ frequencies; SUB, BASS, MIDS, PRESENCE and AIR name the regions.\n• dB is relative (tone, not level).\n• With a comparison picked, the other version is the dashed purple line, and “Biggest change” names the frequency that moved most.", LOUD_HELP = "Loudness over time: short-term loudness (3-second window) across the whole track, in LUFS.\n• Shows the energy of the arrangement: intros, breakdowns, drops.\n• A flat line at the top means the track is squashed to one level; big dips are quiet sections.\n• With a comparison picked, the other version is the purple line, so you can see where a new master got louder or flatter.";
 const HELP = [
   ['#settings', 'Settings: how matching works, help mode, the tutorial, and backup export and import.'],
   ['#helpOn', 'Help mode is on. Click × to turn it off.'],
@@ -1091,6 +1093,27 @@ const HELP = [
   ['[data-act=selv]', 'A logged version. Click to see its analysis on the right. Right-click to remove it from the app.'],
   ['.more', 'Due date, client status, notes and an optional task.'],
   ['[data-act=rmOld]', 'Remove all but the newest versions from MasterList (asks first). Files stay on disk.'],
+  // analysis panel: one explanation per metric, chart and control
+  ['.card', el => CARD_HELP[el.querySelector('.k')?.textContent] || 'A measurement of this version.'],
+  ['.frchart', FR_HELP],
+  ['svg.chart', LOUD_HELP],
+  ['h4', el => /^Frequency/.test(el.textContent) ? FR_HELP : /^Loudness/.test(el.textContent) ? LOUD_HELP : null],
+  ['[data-act=frmode][data-m=m]', 'Mid = (L+R)/2: what sits in the centre: kick, bass, lead vocal, snare. It\'s also what a mono speaker plays.'],
+  ['[data-act=frmode][data-m=s]', 'Side = (L−R)/2: only the stereo part: reverbs, wide synths, panned sounds. A lot of side energy in the sub or bass usually means low end that isn\'t mono.'],
+  ['[data-act=frmode][data-m=st]', 'Stereo: both channels together, the way you normally hear the track.'],
+  ['[data-frcmp]', 'Overlay another version of this track on the frequency response and the loudness graph, to see exactly what changed between bounces.'],
+  ['[data-selv]', 'Pick which version of this track to analyse.'],
+  ['.axis', 'Time runs along the bottom. The range in the middle is the loudest and quietest short-term loudness on the graph.'],
+  ['#panel .legend', 'Which line is which version, and the settings the frequency response uses.'],
+  ['#panel .facts', 'Length, sample rate, bit depth, channels and file size. If the length changed since the earlier version, the difference is in brackets.'],
+  ['[data-act=abOpen]', 'Play this version against another one in sync and switch between them instantly (X). Loudness matching keeps the louder one from fooling your ears.'],
+  ['[data-act=report]', 'A clean one-page report of this version for a client: loudness, peaks, stereo and what changed. Print it or save it as PDF.'],
+  ['[data-act=reanalyze]', 'Run the analysis again, for example after you replaced the file.'],
+  ['#player [data-act=pp]', 'Play or pause both versions (Space).'],
+  ['#player .ab', 'Listen to this side. Both versions play in sync and only the selected one is heard, so switching is instant (X).'],
+  ['#match', 'Turn the louder version down so both play at the same loudness. Louder always sounds better at first, so this keeps the comparison honest.'],
+  ['#seek', 'Jump to any point in the track.'],
+  ['[data-act=closePlayer]', 'Close the player.'],
   ['#split', 'Drag to resize the analysis panel.'],
   ['#player', 'Play and A/B two versions. Space plays or pauses, X switches.'],
   ['#panel', 'Analysis of the selected version: loudness, true peak, stereo and frequency response. You can compare it with other versions.'],
@@ -1105,13 +1128,13 @@ function setHelp(on) {
 document.addEventListener('mousemove', e => {
   if (!helpOn) return;
   let hit = null;
-  for (const [sel, text] of HELP) { const el = e.target.closest?.(sel); if (el) { hit = [el, text]; break; } }
+  for (const [sel, text] of HELP) { const el = e.target.closest?.(sel), t = el && (typeof text === 'function' ? text(el) : text); if (t) { hit = [el, t]; break; } }
   if (helpEl !== hit?.[0]) { helpEl?.classList.remove('help-target'); helpEl = hit?.[0] || null; helpEl?.classList.add('help-target'); }
   if (!hit) return tip.hidden = true;
   tip.textContent = hit[1]; tip.hidden = false;
   const w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + 'px';
-  tip.style.top = (e.clientY + 18 + h > innerHeight ? e.clientY - h - 12 : e.clientY + 18) + 'px';
+  tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, e.clientY + 18 + h > innerHeight ? e.clientY - h - 12 : e.clientY + 18)) + 'px';
 });
 // tutorial: points at each part of the app in the order you'd use it; steps whose part isn't on screen are skipped
 const TOUR = [
@@ -1146,6 +1169,12 @@ function tourPlace() {
   c.style.top = Math.max(8, below ? r.bottom + 14 : r.top - c.offsetHeight - 14) + 'px';
   c.style.left = Math.max(8, right ? innerWidth - 328 : r.left) + 'px';
   if (!below && r.top - c.offsetHeight - 14 < 8) { c.style.top = Math.min(innerHeight - c.offsetHeight - 8, r.top + 8) + 'px'; c.style.left = Math.max(8, Math.min(r.right + 14, innerWidth - 328)) + 'px'; }
+}
+// the tour runs by itself only the very first time (a fresh install with nothing in it); later it's in the settings menu
+function firstRun() {
+  if (S.ui.toured) return;
+  S.ui.toured = true; save();
+  if (!S.lists.length && !S.watch.length) setTimeout(() => tourGo(0), 700);
 }
 function tourEnd() { if (!tour) return; clearInterval(tour.timer); tour.hi.remove(); tour.card.remove(); tour = null; }
 document.addEventListener('click', e => {
@@ -1256,7 +1285,7 @@ document.addEventListener('submit', e => {
 });
 
 // ---------- start ----------
-const start = () => api('load').then(d => { if (d) S = d; migrate(); if (S.ui.pw) setPanelW(S.ui.pw); render(); status(); scan(); setInterval(scan, 5000); },
+const start = () => api('load').then(d => { if (d) S = d; migrate(); if (S.ui.pw) setPanelW(S.ui.pw); render(); status(); scan(); setInterval(scan, 5000); firstRun(); },
   e => { $('#main').innerHTML = '<p class="empty">Could not load your data: ' + esc(e.message) + '</p>'; });
 window.pywebview?.api ? start() : window.addEventListener('pywebviewready', start, { once: true });
 </script>

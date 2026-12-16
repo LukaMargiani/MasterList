@@ -92,8 +92,8 @@ Requirements: Windows 10 or 11 with the Microsoft Edge WebView2 runtime, which W
    matched straight away.
 5. Keep working. Each new bounce appears under its track within a few seconds.
 
-New to it? Click the **⚙ settings** button (top right) and choose **Tutorial** for a short guided tour, or turn on
-**Help mode** and hover over anything to see what it does.
+The first time you open MasterList, a short guided tour shows you around. You can run it again any time from the
+**⚙ settings** button (top right) → **Tutorial**, or turn on **Help mode** and hover over anything to see what it does.
 
 ---
 
@@ -273,10 +273,13 @@ It opens in your browser, ready to print or save as PDF.
 The **⚙** button at the top right holds:
 
 - **How matching works:** a short explanation of how bounce names are matched to tracks.
-- **Help mode:** while it's on, hover over any part of the app to see what it does. Turn it off from the menu, the
-  × next to *Help mode*, or Escape.
+- **Help mode:** while it's on, hover over any part of the app to see what it does. In the analysis panel every
+  metric, chart and control has its own explanation, with typical values to aim for (for example streaming
+  loudness targets, safe true peak, how much PLR means heavily limited, mono-compatible bass). Turn it off from the
+  menu, the × next to *Help mode*, or Escape.
 - **Tutorial:** a guided tour that points at each part of the app in the order you'd use it: create a list, watch
-  folders, add tracks, open a track, mark uploads, read the analysis.
+  folders, add tracks, open a track, mark uploads, read the analysis. It starts by itself only the very first time
+  MasterList opens on a new install, never again after that.
 - **Export backup** and **Import backup**.
 
 ---
