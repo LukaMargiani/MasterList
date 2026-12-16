@@ -31,6 +31,7 @@ Exibeat, and which tracks are still open.
 - [A/B player](#ab-player)
 - [Client reports](#client-reports)
 - [Tray, notifications and backups](#tray-notifications-and-backups)
+- [Settings menu](#settings-menu)
 - [Keyboard and mouse](#keyboard-and-mouse)
 - [Where your data lives](#where-your-data-lives)
 - [Troubleshooting](#troubleshooting)
@@ -50,7 +51,8 @@ Exibeat, and which tracks are still open.
   Accents, capitals, spaces and apostrophes don't matter (`Bocetas` = `Boceta's`).
 - **One file is one version**, wherever it sits. The same bounce on the Desktop, on an external SSD and in the library
   is counted once.
-- **Newest export, always visible.** Every version shows how much older it is than the newest one.
+- **Newest premaster and newest master, always visible.** Every other version shows how much older it is than the
+  newest of its kind.
 - **A library folder** that collects a neatly named copy of every bounce, sorted by list and track. Your original
   files are never moved, renamed or changed.
 - **Upload tracking** for SoundCloud and Exibeat: one click marks which version is online, and a *Needs reupload* view
@@ -89,6 +91,9 @@ Requirements: Windows 10 or 11 with the Microsoft Edge WebView2 runtime, which W
 4. Add your tracks by name, as they appear in your bounce file names. Files that are already in your folders are
    matched straight away.
 5. Keep working. Each new bounce appears under its track within a few seconds.
+
+New to it? Click the **⚙ settings** button (top right) and choose **Tutorial** for a short guided tour, or turn on
+**Help mode** and hover over anything to see what it does.
 
 ---
 
@@ -137,8 +142,8 @@ so half-written exports are never logged.
 ## Versions
 
 - Each track counts its premasters and masters separately: *premaster v1*, *master v1*, *master v2*, …
-- **Newest export:** the newest version gets a badge. Every other version says how much older it is, for example
-  "2 days older than master v3". The A/B player marks the newer side too.
+- **Newest premaster / newest master:** the newest of each kind gets a badge. Every other version says how much older
+  it is than the newest of its kind, for example "2 days older than master v3". The A/B player marks the newer side too.
 - **Tags:** add your own tags to any version (*client approved*, *radio edit*, *sent to label*). Tags you used before
   are suggested.
 - **Remove version from app** hides a version without touching the file, and scans won't add it back. Removed
@@ -178,12 +183,14 @@ them. When a bounce is found in several places, MasterList shows the original lo
 
 ## Upload tracking
 
-Each version has a **SoundCloud** and an **Exibeat** button:
+Each **master** has a **SoundCloud** and an **Exibeat** button. Premasters don't: nobody uploads a premaster, so they
+never count towards uploads or *Needs reupload*.
 
 - Click it when you upload that version. It turns green, and the version that was green before turns gray.
 - Hover over it to see when it was uploaded. Click a green button again to undo.
-- The track row shows which version is on each platform, with ⚠ when a newer version exists.
-- **⚠ Needs reupload** on the left lists every track, across all lists, whose newest version is newer than the one
+- The track row shows which master is on each platform, on its own line under the track name, with ⚠ when a newer
+  master exists.
+- **⚠ Needs reupload** on the left lists every track, across all lists, whose newest master is newer than the one
   you uploaded.
 
 MasterList doesn't upload anything itself. It records what you did.
@@ -257,7 +264,20 @@ It opens in your browser, ready to print or save as PDF.
   message appears in the app.
 - **Only one copy runs.** Starting MasterList again brings the open window to the front.
 - **Export backup** saves all your lists as a JSON file. **Import backup** replaces everything with a backup, after
-  asking you.
+  asking you. Both are in the **⚙ settings** menu.
+
+---
+
+## Settings menu
+
+The **⚙** button at the top right holds:
+
+- **How matching works:** a short explanation of how bounce names are matched to tracks.
+- **Help mode:** while it's on, hover over any part of the app to see what it does. Turn it off from the menu, the
+  × next to *Help mode*, or Escape.
+- **Tutorial:** a guided tour that points at each part of the app in the order you'd use it: create a list, watch
+  folders, add tracks, open a track, mark uploads, read the analysis.
+- **Export backup** and **Import backup**.
 
 ---
 
