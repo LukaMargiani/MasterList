@@ -507,20 +507,27 @@ async function scan() {
       }
       scanErr[r.dir] = false;
       for (const f of r.files) {
-        const m = matchFile(S.lists, f.name); if (!m) continue;
-        // same name + same modified time = same bounce, even after you move it to the SSD;
-        // in the library, MasterList's renamed copies keep the original's date and size
-        const same = x => sameFile(x, f);
-        if (m.t.ignored.some(same)) continue; // removed from the app on purpose
-        let v = m.t.versions.find(same);
-        if (!v) {
-          const p = pending[f.full];
-          // a fresh bounce may still be written: wait until size and date hold still for one poll
-          if (Date.now() - f.mod < 60000 && (!p || p.size !== f.size || p.mod !== f.mod)) { pending[f.full] = { size: f.size, mod: f.mod }; continue; }
-          delete pending[f.full];
-          v = await addVersion(m, f, r.lib); changed = true; added++;
+        // a track can sit in several lists: the file belongs to the best match in each of them
+        const ms = S.lists.map(l => matchFile([l], f.name)).filter(Boolean); if (!ms.length) continue;
+        let fresh = null;
+        for (const m of ms) {
+          // same name + same modified time = same bounce, even after you move it to the SSD;
+          // in the library, MasterList's renamed copies keep the original's date and size
+          const same = x => sameFile(x, f);
+          if (m.t.ignored.some(same)) continue; // removed from the app on purpose
+          let v = m.t.versions.find(same);
+          if (!v) {
+            if (fresh === null) { // checked once per file, not once per list
+              const p = pending[f.full];
+              // a fresh bounce may still be written: wait until size and date hold still for one poll
+              fresh = Date.now() - f.mod < 60000 && (!p || p.size !== f.size || p.mod !== f.mod);
+              if (fresh) pending[f.full] = { size: f.size, mod: f.mod }; else delete pending[f.full];
+            }
+            if (fresh) continue;
+            v = await addVersion(m, f, r.lib); changed = true; added++;
+          }
+          if (!where.has(v) || where.get(v).lib) where.set(v, { path: f.path, full: f.full, lib: r.lib }); // prefer the original over the library copy
         }
-        if (!where.has(v) || where.get(v).lib) where.set(v, { path: f.path, full: f.full, lib: r.lib }); // prefer the original over the library copy
       }
     }
   } catch (e) {
@@ -549,7 +556,10 @@ async function refresh() {
 async function addVersion({ l, t, kind }, f, inLib) {
   const v = { file: f.name, full: f.full, kind, mod: f.mod, size: f.size, found: Date.now(), tags: [] };
   t.versions.push(v);
-  if (S.libs.length && !inLib) { // copies go to the first library
+  // the same bounce in another list's track is already in the library: don't copy it twice
+  const twin = allTracks().map(o => o.t !== t && o.t.versions.find(x => sameFile(x, f))).find(Boolean);
+  if (twin) v.copy = twin.copy;
+  else if (S.libs.length && !inLib) { // copies go to the first library
     try { v.copy = (await api('copy', { src: f.full, lib: S.libs[0], list: l.name, track: t.name, base: `${t.name} - ${KIND[kind]} ${stamp(f.mod)}` })).rel; }
     catch (e) { v.copyErr = e.message; }
   }

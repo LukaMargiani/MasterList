@@ -122,6 +122,7 @@ simplified:
 
 So `Kammerde - Tantō_mx2ms2.wav` matches *Tanto*, and `bocetaʼs (KLM).wav` matches *Boceta's*. If several tracks
 match, the longest name wins, so *Tanto Remix* doesn't steal files from *Tanto*.
+A track can be in several lists (say *All tracks* and an EP): each list gets the file, and the library keeps one copy.
 
 **Premaster or master:** if the file name contains "premaster" in any spelling (`Pre-Master`, `pre_mstr`, `PREMSTR`,
 …) it's a premaster. Everything else is a master.
